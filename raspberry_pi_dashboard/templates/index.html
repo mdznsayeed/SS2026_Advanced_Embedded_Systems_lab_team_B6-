@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Industrial IoT Machine Health Monitor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 20px; }
+        h1 { text-align: center; color: #222; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+        .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 3px 10px rgba(0,0,0,0.12); }
+        .machine-title { font-size: 24px; font-weight: bold; margin-bottom: 15px; }
+        .status { padding: 10px; border-radius: 8px; font-weight: bold; text-align: center; margin-bottom: 15px; }
+        .normal { background: #d4edda; color: #155724; }
+        .warning { background: #f8d7da; color: #721c24; }
+        .nodata { background: #e2e3e5; color: #383d41; }
+        .sensor-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+        .sensor-name { color: #555; }
+        .sensor-value { font-weight: bold; color: #111; }
+        .footer { margin-top: 12px; font-size: 13px; color: #777; text-align: right; }
+    </style>
+</head>
+<body>
+    <h1>Industrial IoT Machine Health Monitor</h1>
+    <p class="subtitle">Live dashboard using Arduino Uno WiFi Rev2, MQTT and Raspberry Pi</p>
+    <div class="dashboard">
+        <div class="card">
+            <div class="machine-title">Machine 1</div>
+            <div id="machine1-status" class="status nodata">NO DATA</div>
+            <div class="sensor-row"><span class="sensor-name">Temperature</span><span class="sensor-value" id="machine1-temperature">-</span></div>
+            <div class="sensor-row"><span class="sensor-name">Humidity</span><span class="sensor-value" id="machine1-humidity">-</span></div>
+            <div class="sensor-row"><span class="sensor-name">Vibration</span><span class="sensor-value" id="machine1-vibration">-</span></div>
+            <div class="sensor-row"><span class="sensor-name">Sound</span><span class="sensor-value" id="machine1-sound">-</span></div>
+            <div class="sensor-row"><span class="sensor-name">Gas/Smoke</span><span class="sensor-value" id="machine1-gas">-</span></div>
+            <div class="footer">Last update: <span id="machine1-time">-</span></div>
+        </div>
+        <div class="card">
+            <div class="machine-title">Machine 2</div>
+            <div id="machine2-status" class="status nodata">NO DATA</div>
+            <div class="sensor-row"><span class="sensor-name">Temperature</span><span class="sensor-value" id="machine2-temperature">-</span></div>
+            <div class="sensor-row"><span class="sensor-name">Humidity</span><span class="sensor-value" id="machine2-humidity">-</span></div>
+            <div class="sensor-row"><span class="sensor-name">Vibration</span><span class="sensor-value" id="machine2-vibration">-</span></div>
+            <div class="sensor-row"><span class="sensor-name">Sound</span><span class="sensor-value" id="machine2-sound">-</span></div>
+            <div class="sensor-row"><span class="sensor-name">Gas/Smoke</span><span class="sensor-value" id="machine2-gas">-</span></div>
+            <div class="footer">Last update: <span id="machine2-time">-</span></div>
+        </div>
+    </div>
+    <script>
+        async function updateDashboard() {
+            try {
+                const response = await fetch('/data');
+                const data = await response.json();
+                updateMachine('machine1', data.machine1);
+                updateMachine('machine2', data.machine2);
+            } catch (error) {
+                console.log('Error loading data:', error);
+            }
+        }
+        function updateMachine(machineId, machineData) {
+            document.getElementById(machineId + '-temperature').innerText = machineData.temperature + ' °C';
+            document.getElementById(machineId + '-humidity').innerText = machineData.humidity + ' %';
+            document.getElementById(machineId + '-vibration').innerText = machineData.vibration;
+            document.getElementById(machineId + '-sound').innerText = machineData.sound;
+            document.getElementById(machineId + '-gas').innerText = machineData.gas;
+            document.getElementById(machineId + '-time').innerText = machineData.last_update;
+            const statusBox = document.getElementById(machineId + '-status');
+            statusBox.innerText = machineData.status;
+            statusBox.className = 'status';
+            if (machineData.status === 'NORMAL') statusBox.classList.add('normal');
+            else if (machineData.status === 'WARNING') statusBox.classList.add('warning');
+            else statusBox.classList.add('nodata');
+        }
+        setInterval(updateDashboard, 1000);
+        updateDashboard();
+    </script>
+</body>
+</html>
